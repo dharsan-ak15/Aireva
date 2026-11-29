@@ -114,6 +114,7 @@ app.include_router(users.router,           prefix="/api/users",           tags=[
 # ---------------------------------------------------------------------------
 
 @app.get("/health", tags=["Health"])
+@app.get("/api/health", tags=["Health"], include_in_schema=False)
 async def health(request: Request):
     return {
         "status": "ok",

@@ -46,6 +46,20 @@ Open `http://localhost:5173`. FastAPI documentation is available at `http://loca
 
 OpenAQ, Gemini, and Firebase credentials are optional. Without an OpenAQ API key, AQI data uses Open-Meteo CAMS where available. Gemini and Firebase features use their configured fallbacks when credentials are absent.
 
+## Deploy without local Docker (Vercel + Render)
+
+The frontend can run as a Vercel static site and the API as a native Python web service on Render. This requires connecting your GitHub repository to both services; no Docker Desktop installation is needed.
+
+1. In Render, create a Blueprint from this repository and select `render.yaml`. Set `CORS_ORIGINS` to `http://localhost:5173` for the first deployment; add optional `GEMINI_API_KEY` and `OPENAQ_API_KEY` values if available.
+2. Wait for the Render service to deploy and copy its public URL, for example `https://aireva-api.onrender.com`.
+3. In Vercel, import the same repository and set the project root directory to `frontend`. Set the build output to `dist` if it is not detected automatically.
+4. Add the Vercel environment variable `VITE_API_URL` with the Render URL followed by `/api`, for example `https://aireva-api.onrender.com/api`, then deploy.
+5. Copy the Vercel production origin (for example `https://aireva.vercel.app`) into the Render `CORS_ORIGINS` environment variable, then redeploy the API. Use only the origin, without a trailing path.
+
+The Render Blueprint exposes `/health`; `/api/health` is also available for the frontend API client. The Vercel rewrite supports React Router page refreshes. Keep API keys in the provider dashboards, not in Vercel's public frontend variables or Git.
+
+The profile fallback and AQI history are file/SQLite-backed. Free or ephemeral hosting may lose these local files after a restart or redeploy; use shared persistent storage before relying on profile/history retention.
+
 ## Deploy with Docker Compose
 
 This runs the production frontend (Nginx) and FastAPI backend as separate containers. Nginx serves the frontend and proxies API requests, so the browser uses one origin. Backend profile files and AQI history are stored in the `aireva-data` Docker volume.
