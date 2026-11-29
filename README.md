@@ -46,7 +46,44 @@ Open `http://localhost:5173`. FastAPI documentation is available at `http://loca
 
 OpenAQ, Gemini, and Firebase credentials are optional. Without an OpenAQ API key, AQI data uses Open-Meteo CAMS where available. Gemini and Firebase features use their configured fallbacks when credentials are absent.
 
+## Deploy with Docker Compose
+
+This runs the production frontend (Nginx) and FastAPI backend as separate containers. Nginx serves the frontend and proxies API requests, so the browser uses one origin. Backend profile files and AQI history are stored in the `aireva-data` Docker volume.
+
+1. Install Docker Engine and the Docker Compose plugin on your server.
+2. Clone the repository and create the backend environment file:
+
+   ```powershell
+   # Linux/macOS
+   cp backend/.env.example backend/.env
+
+   # Windows PowerShell
+   Copy-Item backend/.env.example backend/.env
+   ```
+
+3. Edit `backend/.env` and add any API credentials. Keep this file private and out of version control. `CORS_ORIGINS` should contain your public site origin if you enable cross-origin access; the standard Compose setup serves the API through the same origin.
+4. Start the stack from the repository root:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+5. Check readiness and logs:
+
+   ```powershell
+   docker compose ps
+   docker compose logs -f
+   ```
+
+The site is available on port `8080` by default. Set `HTTP_PORT` in a root `.env` file to change the published port. To stop the containers without deleting user data, run `docker compose down`; the named volume remains. Back it up with your normal Docker volume backup process before upgrades or host changes.
+
+For a public production deployment, point a domain at the server and put a TLS reverse proxy/load balancer (for example Caddy, Traefik, or your cloud provider's ingress) in front of this stack. Expose only the frontend port publicly; the backend is intentionally internal to the Compose network. Store secrets in your hosting provider's secret manager instead of committing them.
+
+The current profile fallback and AQI history use local files/SQLite, so this is a single-backend-instance setup. Do not scale the backend horizontally until profile and history persistence have been moved to shared production storage (such as Firestore and PostgreSQL) and migration/backups are in place.
+
 ## Checks
+
+GitHub Actions runs the backend tests and frontend checks on pushes and pull requests.
 
 ```powershell
 cd frontend
