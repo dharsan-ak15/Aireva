@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from http import HTTPStatus
+
 from fastapi import APIRouter, HTTPException, status
 
-from models.user import UserProfile
+from models.user import UserProfile, is_valid_user_id
 from services import user_service
 
 router = APIRouter()
@@ -19,6 +21,11 @@ async def save_user_profile(profile: UserProfile):
 @router.get("/profile/{user_id}", response_model=UserProfile)
 async def get_user_profile(user_id: str):
     """Retrieve a saved user profile by ID."""
+    if not is_valid_user_id(user_id):
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail="Invalid profile ID.",
+        )
     profile = await user_service.get_profile(user_id)
     if not profile:
         raise HTTPException(

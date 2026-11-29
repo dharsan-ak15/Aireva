@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, field_validator
+
+_USER_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
+
+
+def is_valid_user_id(user_id: str) -> bool:
+    return _USER_ID_PATTERN.fullmatch(user_id) is not None
 
 
 class AgeCategoryEnum(str, Enum):
@@ -51,6 +58,15 @@ class UserProfile(BaseModel):
 
     user_id: Optional[str] = None
     name: Optional[str] = None
+
+    @field_validator("user_id")
+    @classmethod
+    def validate_user_id(cls, value: Optional[str]) -> Optional[str]:
+        if value and not is_valid_user_id(value):
+            raise ValueError(
+                "User ID may contain only letters, numbers, underscores, and hyphens."
+            )
+        return value
 
     # Demographics
     age_category: AgeCategoryEnum = AgeCategoryEnum.ADULT

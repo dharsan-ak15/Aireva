@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Optional
 
-from models.user import UserProfile
+from models.user import UserProfile, is_valid_user_id
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +16,12 @@ _LOCAL_DIR.mkdir(parents=True, exist_ok=True)
 
 _firebase_available = False
 _db = None
+
+
+def _profile_path(user_id: str) -> Path:
+    if not is_valid_user_id(user_id):
+        raise ValueError("Invalid user ID.")
+    return _LOCAL_DIR / f"{user_id}.json"
 
 
 def _init_firebase() -> bool:
@@ -44,28 +49,33 @@ _init_firebase()
 
 
 async def save_profile(profile: UserProfile) -> UserProfile:
-    if not profile.user_id:
+    user_id = profile.user_id
+    if not user_id:
         import uuid
-        profile.user_id = str(uuid.uuid4())
+        user_id = str(uuid.uuid4())
+        profile.user_id = user_id
+
+    path = _profile_path(user_id)
 
     if _firebase_available and _db:
         try:
-            _db.collection("profiles").document(profile.user_id).set(
+            _db.collection("profiles").document(user_id).set(
                 profile.model_dump()
             )
-            logger.info("Profile %s saved to Firestore", profile.user_id)
+            logger.info("Profile %s saved to Firestore", user_id)
             return profile
         except Exception as exc:
             logger.warning("Firestore write failed: %s – falling back to local", exc)
 
     # Local JSON fallback
-    path = _LOCAL_DIR / f"{profile.user_id}.json"
     path.write_text(profile.model_dump_json(indent=2), encoding="utf-8")
-    logger.info("Profile %s saved locally (cloud sync INACTIVE)", profile.user_id)
+    logger.info("Profile %s saved locally (cloud sync INACTIVE)", user_id)
     return profile
 
 
 async def get_profile(user_id: str) -> Optional[UserProfile]:
+    path = _profile_path(user_id)
+
     if _firebase_available and _db:
         try:
             doc = _db.collection("profiles").document(user_id).get()
@@ -74,7 +84,6 @@ async def get_profile(user_id: str) -> Optional[UserProfile]:
         except Exception as exc:
             logger.warning("Firestore read failed: %s – falling back to local", exc)
 
-    path = _LOCAL_DIR / f"{user_id}.json"
     if path.exists():
         data = json.loads(path.read_text(encoding="utf-8"))
         return UserProfile(**data)

@@ -12,7 +12,7 @@ from services.aqi_history_store import get_readings as get_archived_readings
 from services.aqi_history_store import record_readings
 from services.cache import get as cache_get, set as cache_set
 from decision_engine.classifier import calculate_aqi, classify_aqi
-from models.aqi import AQIData, PollutantReading, AQICategoryEnum
+from models.aqi import PollutantReading
 from schemas.aqi import AQIDataSchema, StationSearchResult, HistoricalReading
 
 logger = logging.getLogger(__name__)
